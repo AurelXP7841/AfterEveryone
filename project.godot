@@ -1,0 +1,11 @@
+config_version=5
+[application]
+config/name="After Everyone"
+run/main_scene="res://scenes/menu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+[autoload]
+Gfx="*res://scripts/ui/graphics.gd"
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="forward_plus"
+textures/vram_compression/import_etc2_astc=true

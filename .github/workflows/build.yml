@@ -1,0 +1,50 @@
+name: Compilation Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    env:
+      BASE: https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Installer Godot et les modèles d'export
+        run: |
+          wget -q $BASE/Godot_v4.8-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          mv /tmp/Godot_v4.8-stable_linux.x86_64 /tmp/godot
+          wget -q $BASE/Godot_v4.8-stable_export_templates.tpz -O /tmp/t.tpz
+          dir=$HOME/.local/share/godot/export_templates/4.8.stable
+          mkdir -p $dir
+          unzip -q -j /tmp/t.tpz 'templates/windows_*x86_64*' -d $dir
+          rm /tmp/t.tpz
+
+      - name: Compiler
+        run: |
+          mkdir -p build
+          /tmp/godot --headless --path . --import || true
+          /tmp/godot --headless --path . --export-release Windows build/AfterEveryone.exe
+          test -s build/AfterEveryone.exe
+
+      - name: Exe dans la sortie d'Actions
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: AfterEveryone-windows
+          path: build/AfterEveryone.exe
+
+      - name: Exe dans Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" build/AfterEveryone.exe --title "Build ${{ github.run_number }}" --notes "Compilation automatique" --target "${{ github.sha }}"
