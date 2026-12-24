@@ -131,7 +131,7 @@ func _graphics(box: VBoxContainer) -> void:
 
 func _controls() -> void:
 	var box := _new_page("Controls")
-	for line: String in ["Move: WASD / ZQSD", "Run: Shift     Jump: Space     Crouch: Ctrl", "Interact: E     Flashlight: F     Inventory: Tab", "Attack: left click (hold: heavy attack)", "Block: right click     Dodge: Alt     Pause: Esc", "F5: first / third person", "Third person: wheel to zoom, V to swap shoulder", "Gun: hold right click to aim closer"]:
+	for line: String in ["Move: WASD / ZQSD", "Run: Shift     Jump: Space     Crouch: Ctrl", "Interact: E     Flashlight: F     Inventory: Tab", "Attack: left click (hold: heavy attack)", "Block: right click     Dodge: Alt     Pause: Esc", "Gun: hold right click to aim, R to reload, G to inspect"]:
 		UI.label(box, line, 20)
 	UI.button(box, "Back", _main).grab_focus()
 

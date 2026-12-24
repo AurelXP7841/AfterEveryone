@@ -17,14 +17,14 @@ func _ready() -> void:
 	_env.background_color = Color(0.09, 0.1, 0.11)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.22, 0.26, 0.32)
-	_env.ambient_light_energy = 0.65
+	_env.ambient_light_energy = 0.85
 	_env.tonemap_exposure = 1.35
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.glow_enabled = true
 	_env.ssao_enabled = true
 	_env.ssil_enabled = true
 	_env.volumetric_fog_enabled = true
-	_env.volumetric_fog_density = 0.035
+	_env.volumetric_fog_density = 0.012
 	_env.volumetric_fog_albedo = Color(0.85, 0.76, 0.62)
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 0.72
@@ -85,15 +85,6 @@ void fragment() {
 	rect.add_to_group("grain")
 	layer.add_child(rect)
 	add_child(layer)
-
-## Plein jour pour la sortie.
-func daylight() -> void:
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_env, "background_color", Color(0.55, 0.66, 0.8), 6.0)
-	tween.tween_property(_env, "ambient_light_color", Color(0.7, 0.75, 0.85), 6.0)
-	tween.tween_property(_env, "ambient_light_energy", 0.9, 6.0)
-	tween.tween_property(_env, "volumetric_fog_density", 0.004, 6.0)
-	tween.tween_property(_env, "adjustment_saturation", 0.95, 6.0)
 
 func _process(delta: float) -> void:
 	_t += delta

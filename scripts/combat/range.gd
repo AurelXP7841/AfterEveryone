@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 		_reload -= delta
 		if _reload <= 0.0:
 			_ammo = MAG
-	player.range_text = "Hit the robot: %d / %d   Ammo %d (R)" % [_hits, GOAL, _ammo]
+	player.range_text = "Hit the robot: %d / %d   Ammo %d (R)   Inspect (G)" % [_hits, GOAL, _ammo]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not player.gun or _end or not player.can_process():
@@ -60,6 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ammo -= 1
 		_cool = 0.22
 		_fire()
+		if _ammo == 0:
+			player.hands.lock()
 
 func _fire() -> void:
 	player.hands.shoot()

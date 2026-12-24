@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Déplacement, vue à la première personne et, avec F5, à la troisième personne.
+## Déplacement et vue à la première personne.
 ## Touches physiques (AZERTY/QWERTY).
 
 const WALK := 3.0
@@ -27,13 +27,7 @@ var torch := SpotLight3D.new()
 var _cam := Camera3D.new()
 var _shape := CapsuleShape3D.new()
 var _col := CollisionShape3D.new()
-static var third_person := false # conservé d'une partie à l'autre
-var view := 0.0 # 0 = première personne, 1 = troisième (transition)
-var _zoom := 2.3
-var _side := 1.0
-var _shoulder := 1.0
 var _aiming := 0.0
-var _reach := 1.0
 
 func _ready() -> void:
 	_shape.radius = 0.3
@@ -44,7 +38,6 @@ func _ready() -> void:
 	floor_snap_length = 0.35
 	_cam.position.y = 1.65
 	_cam.near = 0.05
-	view = 1.0 if third_person else 0.0
 	add_child(_cam)
 	_walk = Sfx.loop(self, "pas", -6.0)
 	_sprint = Sfx.loop(self, "course", -4.0)
@@ -56,7 +49,7 @@ func _ready() -> void:
 	hands = Node3D.new()
 	hands.set_script(preload("res://scripts/player/hands.gd"))
 	hands.player = self
-	add_child(hands)
+	_cam.add_child(hands)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,13 +58,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * SENS * UI.sens)
 		pitch = clampf(pitch - event.relative.y * SENS * UI.sens, -1.1, 0.9)
 		_cam.rotation.x = pitch
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
-		third_person = not third_person
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
-		_side = -_side
-	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		if third_person:
-			_zoom = clampf(_zoom + (-0.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.25), 1.2, 4.0)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
 		torch.visible = not torch.visible and items.has("Flashlight")
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
@@ -109,37 +95,10 @@ func _physics_process(delta: float) -> void:
 	Sfx.run(_walk, moving and speed < RUN)
 	Sfx.run(_sprint, moving and speed >= RUN)
 
-## Première personne : aux yeux. Troisième : par-dessus l'épaule, zoom à la molette,
-## épaule changée avec V, rapprochée en visant, et repoussée par les murs.
 func _follow(delta: float) -> void:
-	var smooth := 1.0 - exp(-10.0 * delta)
-	view = move_toward(view, 1.0 if third_person else 0.0, delta * 3.5)
-	_shoulder = lerpf(_shoulder, _side, smooth)
 	var aim := gun and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	_aiming = move_toward(_aiming, 1.0 if aim else 0.0, delta * 5.0)
-
-	var head: Vector3 = to_local(hands.head_position())
-	var eyes := head + Vector3(0, 0.09, -0.13)
-
-	var pivot := Vector3(0, _eye, 0)
-	var offset := Vector3(0.55 * _shoulder, 0.15, _zoom).lerp(Vector3(0.45 * _shoulder, 0.08, 1.1), _aiming)
-	var goal := pivot + Basis(Vector3.RIGHT, pitch) * offset
-	# une sphère (et non un rayon) évite de voir à travers les coins
-	var probe := SphereShape3D.new()
-	probe.radius = 0.2
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = probe
-	query.transform = Transform3D(Basis.IDENTITY, to_global(pivot))
-	query.motion = to_global(goal) - to_global(pivot)
-	query.exclude = [get_rid()]
-	var safe: float = get_world_3d().direct_space_state.cast_motion(query)[0]
-	# se rapproche tout de suite, s'éloigne en douceur
-	_reach = safe if safe < _reach else lerpf(_reach, safe, smooth)
-	_cam.position = eyes.lerp(pivot.lerp(goal, _reach), smoothstep(0.0, 1.0, view))
-
-## La tête est masquée quand la caméra est dedans ou tout près.
-func head_hidden() -> bool:
-	return view < 0.6 or _reach < 0.3
+	_cam.position = Vector3(0, _eye, 0)
 
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
@@ -156,9 +115,8 @@ func target() -> String:
 	return "Open" if hit.collider.has_meta("openable") else ""
 
 func _ray() -> Dictionary:
-	var forward := -_cam.global_basis.z
-	var from := _cam.global_position + forward * maxf(0.0, (to_global(Vector3(0, _eye, 0)) - _cam.global_position).dot(forward))
-	var query := PhysicsRayQueryParameters3D.create(from, from + forward * 2.4, 0xFFFFFFFF, [get_rid()])
+	var from := _cam.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - _cam.global_basis.z * 2.4, 0xFFFFFFFF, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 func _interact() -> void:

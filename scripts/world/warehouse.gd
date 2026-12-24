@@ -1,5 +1,5 @@
 extends Node3D
-## Entrepôt 16 x 32 m, porte au nord (-Z).
+## Zone de départ (16 x 32 m, porte au nord, -Z) à l'intérieur du hangar géant.
 
 var atmosphere: Node3D
 
@@ -9,26 +9,19 @@ func _ready() -> void:
 	atmosphere = Node3D.new()
 	atmosphere.set_script(preload("res://scripts/world/atmosphere.gd"))
 	add_child(atmosphere)
-	_roof()
+	var hangar := Node3D.new()
+	hangar.set_script(preload("res://scripts/world/hangar.gd"))
+	add_child(hangar)
+	# cloisons de la zone de départ, ouvertes sur la charpente
 	for i in 8:
 		var z := -14.0 + i * 4.0
-		_put("entrepot_mur", Vector3(4, 6, 0.3), Vector3(-8, 0, z), 90)
-		_put("entrepot_mur", Vector3(4, 6, 0.3), Vector3(8, 0, z), -90)
+		_partition(Vector3(-8, 0, z), 90)
+		_partition(Vector3(8, 0, z), -90)
 	for x in [-6.0, -2.0, 2.0, 6.0]:
-		_put("entrepot_mur", Vector3(4, 6, 0.3), Vector3(x, 0, 16), 180)
+		_partition(Vector3(x, 0, 16), 180)
 	for x in [-5.5, 5.5]:
-		var wall := _put("entrepot_mur", Vector3(4, 6, 0.3), Vector3(x, 0, -16))
-		wall.scale.x = 1.25
+		_partition(Vector3(x, 0, -16), 0).scale.x = 1.25
 	_put("entrepot_porte", Vector3(6, 5, 0.2), Vector3(0, 0, -16))
-	for i in 5:
-		var z := -16.0 + i * 8.0
-		for x in [-7.7, 7.7]:
-			_put("entrepot_poteau", Vector3(0.3, 6, 0.3), Vector3(x, 0, z))
-		for x in [-4.0, 4.0]:
-			_put("entrepot_poutre", Vector3(8, 0.6, 0.16), Vector3(x, 5.4, z), 0, false)
-	for z in [-10.0, 2.0]:
-		var glass := _put("entrepot_verriere", Vector3(4, 3, 0.2), Vector3(0, 6, z), 0, false)
-		glass.rotation_degrees.x = 90
 	_put("entrepot_mezzanine", Vector3(8, 4, 4), Vector3(3.8, 0, 13.8), 180, true, true)
 	Clutter.build(self)
 	var ramp := StaticBody3D.new()
@@ -82,6 +75,11 @@ func _ready() -> void:
 	director.combat = combat
 	add_child(director)
 
+func _partition(pos: Vector3, rot: float) -> Node3D:
+	var wall := _put("entrepot_mur", Vector3(4, 6, 0.3), pos, rot)
+	wall.scale.y = 0.75
+	return wall
+
 func _read(line: String, item: Node3D) -> void:
 	_pickup("", item)
 	var body := item.get_child(item.get_child_count() - 1)
@@ -115,22 +113,8 @@ func _floor() -> void:
 		mat.ao_enabled = true
 		mat.ao_texture = load(base % "occlusion")
 	var box := CSGBox3D.new()
-	box.size = Vector3(16, 1, 32)
-	box.position.y = -0.5
+	box.size = Vector3(44, 1, 124)
+	box.position = Vector3(0, -0.5, -42)
 	box.material = mat
 	box.use_collision = true
 	add_child(box)
-
-## Toit en tôle, ouvert au-dessus des deux verrières, et deux lampes de secours.
-func _roof() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * 0.5
-	mat.albedo_color = Color(0.45, 0.45, 0.45)
-	mat.albedo_texture = load("res://assets/textures/acier_rouille_albedo.png")
-	for r: Rect2 in [Rect2(-8, -16, 6, 32), Rect2(2, -16, 6, 32), Rect2(-2, -16, 4, 6), Rect2(-2, -7, 4, 9), Rect2(-2, 5, 4, 11)]:
-		var slab := CSGBox3D.new()
-		slab.size = Vector3(r.size.x, 0.2, r.size.y)
-		slab.position = Vector3(r.get_center().x, 6.15, r.get_center().y)
-		slab.material = mat
-		add_child(slab)

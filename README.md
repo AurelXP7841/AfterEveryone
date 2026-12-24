@@ -46,6 +46,7 @@ L'utilisateur génère les modèles ; volumes temporaires en attendant.
 13. [ ] Optimisation et vérification (7)
 
 ## En cours
+Mains FPS (mains_fps.glb) à la place du SWAT, plus de 3e personne, pistolet animé, hangar géant (scripts/world/hangar.gd remplace exterior.gd). Non testé.
 Rien. En attente du retour de l'utilisateur sur F5, les niveaux de détail et le ray tracing. Ensuite : tâche 3.
 Corrigé : lignes en double dans hands.gd qui bloquaient le script.
 Realism sans ray tracing = rendu d'origine. L'export Windows x86_64 ne tourne pas sur Raspberry Pi.

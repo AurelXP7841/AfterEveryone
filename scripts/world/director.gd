@@ -90,8 +90,8 @@ func _end_intro() -> void:
 
 func _process(_delta: float) -> void:
 	if _state == "play" and player.opened.has("entrepot_porte"):
-		_state = "loading"
-		_open_world()
+		_state = "outside"
+		combat.start_chase()
 	elif _state == "outside" and combat.dead:
 		_state = "ending"
 		get_tree().create_timer(3.0, false).timeout.connect(_training)
@@ -104,26 +104,6 @@ func _training() -> void:
 	training.finished.connect(func() -> void:
 		training.queue_free()
 		_outro())
-
-func _open_world() -> void:
-	var paths: Array[String] = []
-	for id in ["route_fissuree", "voiture_berline", "voiture_utilitaire", "arbre", "ville_lointaine", "herbes_hautes", "papillon", "oiseau"]:
-		paths.append("res://assets/models/%s.glb" % id)
-	var loading := Loading.new(paths)
-	add_child(loading)
-	_lock(true)
-	_layer.visible = false
-	(player.get("_cam") as Camera3D).make_current()
-	await loading.done
-	var outside := Node3D.new()
-	outside.set_script(preload("res://scripts/world/exterior.gd"))
-	get_parent().add_child(outside)
-	get_parent().atmosphere.daylight()
-	Sfx.run(Sfx.loop(self, "dehors", -8.0), true)
-	loading.queue_free()
-	_lock(false)
-	_state = "outside"
-	combat.start_chase()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _state in ["intro", "outro"]:
@@ -151,25 +131,26 @@ func _outro() -> void:
 	music.stream = load("res://assets/audio/menu.mp3")
 	add_child(music)
 	music.play()
-	_cam.position = Vector3(0, 1.7, -82)
+	# fin dans le hangar : le survivant marche vers la grande porte ouverte
+	_cam.position = Vector3(0, 1.7, -79)
 	_cam.rotation = Vector3.ZERO
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
-	lens.dof_blur_far_distance = 90.0
+	lens.dof_blur_far_distance = 40.0
 	lens.dof_blur_amount = 0.04
-	lens.exposure_multiplier = 4.0
+	lens.exposure_multiplier = 3.0
 	_cam.attributes = lens
 	_cam.make_current()
-	var walker := _survivor("marche", Vector3(1.2, 0, -90), 180)
-	create_tween().tween_property(walker, "position", Vector3(1.2, 0, -117), 24.0).set_delay(5.0)
+	var walker := _survivor("marche", Vector3(-1.2, 0, -84), 180)
+	create_tween().tween_property(walker, "position", Vector3(-1.2, 0, -102), 18.0).set_delay(3.0)
 	_tween = create_tween()
-	_tween.tween_interval(5.0)
-	_tween.tween_property(_cam, "position", Vector3(0, 1.8, -95), 9.0).set_trans(Tween.TRANS_SINE)
-	_tween.parallel().tween_property(lens, "exposure_multiplier", 1.0, 9.0)
-	_tween.tween_property(_cam, "position", Vector3(2.5, 1.2, -118), 12.0).set_trans(Tween.TRANS_SINE)
-	_tween.parallel().tween_property(_cam, "rotation_degrees", Vector3(0, 18, 0), 12.0)
-	_tween.tween_property(_cam, "position", Vector3(-1, 9, -143), 13.0).set_trans(Tween.TRANS_SINE)
-	_tween.parallel().tween_property(_cam, "rotation_degrees", Vector3(-3, 0, 0), 13.0)
+	_tween.tween_interval(3.0)
+	_tween.tween_property(_cam, "position", Vector3(0, 1.8, -87), 7.0).set_trans(Tween.TRANS_SINE)
+	_tween.parallel().tween_property(lens, "exposure_multiplier", 1.0, 7.0)
+	_tween.tween_property(_cam, "position", Vector3(1.8, 1.2, -94), 8.0).set_trans(Tween.TRANS_SINE)
+	_tween.parallel().tween_property(_cam, "rotation_degrees", Vector3(0, 18, 0), 8.0)
+	_tween.tween_property(_cam, "position", Vector3(0, 12, -68), 10.0).set_trans(Tween.TRANS_SINE)
+	_tween.parallel().tween_property(_cam, "rotation_degrees", Vector3(-16, 0, 0), 10.0)
 	for line in ["AFTER EVERYONE", "TO BE CONTINUED", "Still in development"]:
 		_tween.tween_callback(_text.set_text.bind(line))
 		_tween.tween_property(_text, "modulate:a", 1.0, 1.5)
